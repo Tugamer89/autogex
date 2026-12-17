@@ -35,6 +35,53 @@ public final class AutomataOperations {
         throw new UnsupportedOperationException("Utility class");
     }
 
+    /**
+     * Reverses every accepting path, including silent transitions.
+     *
+     * @param automaton the DFA, NFA or ENFA to reverse
+     * @return an ENFA accepting exactly the reversals of the original words
+     */
+    public static ENFA reverse(Automaton automaton) {
+        Objects.requireNonNull(automaton, "Automaton cannot be null");
+        ENFA.Builder builder = new ENFA.Builder();
+        String start = generateUniqueName(automaton.getStates(), "q_reverse");
+        builder.addState(start, false).setInitialState(start);
+        for (State state : automaton.getStates()) {
+            builder.addState(state.getName(), state.equals(automaton.getInitialState()));
+        }
+        for (State state : automaton.getFinalStates()) {
+            builder.addEpsilonTransition(start, state.getName());
+        }
+
+        switch (automaton) {
+            case DFA dfa -> {
+                for (var row : dfa.getTransitionTable().entrySet()) {
+                    for (var edge : row.getValue().entrySet()) {
+                        builder.addTransition(
+                                edge.getValue().getName(), edge.getKey(), row.getKey().getName());
+                    }
+                }
+            }
+            case NFA nfa -> reverseTransitions(builder, nfa.getTransitionTable());
+            case ENFA enfa -> reverseTransitions(builder, enfa.getTransitionTable());
+            default ->
+                    throw new IllegalArgumentException(
+                            "Unsupported automaton type: " + automaton.getClass().getName());
+        }
+        return builder.build();
+    }
+
+    private static void reverseTransitions(
+            ENFA.Builder builder, Map<State, Map<Character, Set<State>>> transitions) {
+        for (var row : transitions.entrySet()) {
+            for (var edge : row.getValue().entrySet()) {
+                for (State target : edge.getValue()) {
+                    builder.addTransition(target.getName(), edge.getKey(), row.getKey().getName());
+                }
+            }
+        }
+    }
+
     private static DFA toDfa(Automaton automaton) {
         return switch (automaton) {
             case DFA dfa -> dfa;
@@ -106,7 +153,7 @@ public final class AutomataOperations {
 
         String deadName = null;
         if (needsDeadState) {
-            deadName = generateUniqueSinkName(dfa.getStates());
+            deadName = generateUniqueName(dfa.getStates(), "q_sink");
             builder.addState(deadName, false);
         }
 
@@ -177,7 +224,7 @@ public final class AutomataOperations {
 
         String sinkName = null;
         if (needsSink) {
-            sinkName = generateUniqueSinkName(dfa.getStates());
+            sinkName = generateUniqueName(dfa.getStates(), "q_sink");
             builder.addState(sinkName, true);
         }
 
@@ -355,13 +402,13 @@ public final class AutomataOperations {
         return false;
     }
 
-    private static String generateUniqueSinkName(Set<State> existingStates) {
+    private static String generateUniqueName(Set<State> existingStates, String base) {
         Set<String> existingNames =
                 existingStates.stream().map(State::getName).collect(Collectors.toSet());
-        String candidate = "q_sink";
+        String candidate = base;
         int index = 1;
         while (existingNames.contains(candidate)) {
-            candidate = "q_sink_" + index++;
+            candidate = base + "_" + index++;
         }
         return candidate;
     }

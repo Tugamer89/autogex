@@ -21,6 +21,66 @@ import org.junit.jupiter.api.Test;
 class AutomataOperationsTest {
 
     @Nested
+    @DisplayName("Language reversal")
+    class ReverseTests {
+
+        @Test
+        void reversesWordsAndPreservesPalindromes() {
+            DFA original =
+                    new DFA.Builder()
+                            .addState("q_reverse", false)
+                            .addState("middle", false)
+                            .addState("end", true)
+                            .setInitialState("q_reverse")
+                            .addTransition("q_reverse", 'a', "middle")
+                            .addTransition("middle", 'b', "end")
+                            .addTransition("middle", 'a', "end")
+                            .build();
+
+            ENFA reversed = AutomataOperations.reverse(original);
+            assertTrue(reversed.accepts("ba"));
+            assertTrue(reversed.accepts("aa"));
+            assertFalse(reversed.accepts("ab"));
+            assertFalse(reversed.accepts(""));
+            assertTrue(
+                    AutomataOperations.areEquivalent(
+                            original, AutomataOperations.reverse(reversed)));
+        }
+
+        @Test
+        void startsFromEveryFinalStateAndReversesEpsilonEdges() {
+            ENFA original =
+                    new ENFA.Builder()
+                            .addState("start", true)
+                            .addState("via", false)
+                            .addState("end", true)
+                            .setInitialState("start")
+                            .addEpsilonTransition("start", "via")
+                            .addTransition("via", 'x', "end")
+                            .build();
+
+            ENFA reversed = AutomataOperations.reverse(original);
+            assertTrue(reversed.accepts(""));
+            assertTrue(reversed.accepts("x"));
+            assertFalse(reversed.accepts("xx"));
+        }
+
+        @Test
+        void noFinalStatesMeansEmptyLanguage() {
+            NFA empty =
+                    new NFA.Builder()
+                            .addState("only", false)
+                            .setInitialState("only")
+                            .addTransition("only", 'a', "only")
+                            .build();
+
+            ENFA reversed = AutomataOperations.reverse(empty);
+            assertFalse(reversed.accepts(""));
+            assertFalse(reversed.accepts("a"));
+        }
+    }
+
+    @Nested
     @DisplayName("Language Equivalence (areEquivalent)")
     class EquivalenceTests {
 

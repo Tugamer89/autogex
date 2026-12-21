@@ -24,7 +24,8 @@ public class GraphvizExporter extends AbstractExporter {
      * @return The DOT language representation.
      */
     public static String toDot(DFA dfa) {
-        StringBuilder sb = buildDotHeader(dfa.getInitialState(), dfa.getFinalStates());
+        StringBuilder sb =
+                buildDotHeader(dfa.getInitialState(), dfa.getFinalStates(), dfa.getStates());
 
         traverseTransitions(
                 dfa, (source, label, target) -> appendTransition(sb, source, label, target));
@@ -39,7 +40,8 @@ public class GraphvizExporter extends AbstractExporter {
      * @return The DOT language representation.
      */
     public static String toDot(NFA nfa) {
-        StringBuilder sb = buildDotHeader(nfa.getInitialState(), nfa.getFinalStates());
+        StringBuilder sb =
+                buildDotHeader(nfa.getInitialState(), nfa.getFinalStates(), nfa.getStates());
 
         traverseTransitions(
                 nfa, (source, label, target) -> appendTransition(sb, source, label, target));
@@ -55,7 +57,8 @@ public class GraphvizExporter extends AbstractExporter {
      * @return The DOT language representation.
      */
     public static String toDot(ENFA enfa) {
-        StringBuilder sb = buildDotHeader(enfa.getInitialState(), enfa.getFinalStates());
+        StringBuilder sb =
+                buildDotHeader(enfa.getInitialState(), enfa.getFinalStates(), enfa.getStates());
 
         traverseTransitions(
                 enfa, (source, label, target) -> appendTransition(sb, source, label, target));
@@ -65,7 +68,8 @@ public class GraphvizExporter extends AbstractExporter {
 
     // --- Private Helper Methods ---
 
-    private static StringBuilder buildDotHeader(State initialState, Set<State> finalStates) {
+    private static StringBuilder buildDotHeader(
+            State initialState, Set<State> finalStates, Set<State> states) {
         StringBuilder sb = new StringBuilder();
         sb.append("digraph Automaton {\n");
         sb.append("  rankdir=LR;\n"); // Left-to-Right orientation
@@ -83,9 +87,15 @@ public class GraphvizExporter extends AbstractExporter {
         sb.append("  node [shape = circle];\n");
 
         // Invisible entry node to point to the initial state
-        sb.append("  __start0 [shape=none, label=\"\"];\n");
+        Set<String> names = states.stream().map(State::getName).collect(Collectors.toSet());
+        int index = 0;
+        while (names.contains("__start" + index)) {
+            index++;
+        }
+        String entry = "__start" + index;
+        sb.append("  ").append(entry).append(" [shape=none, label=\"\"];\n");
         if (initialState != null) {
-            sb.append("  __start0 -> \"")
+            sb.append("  ").append(entry).append(" -> \"")
                     .append(escapeDotString(initialState.getName()))
                     .append("\";\n");
         }

@@ -12,6 +12,23 @@ import org.junit.jupiter.api.Test;
 class GraphvizExporterTest {
 
     @Test
+    void testEntryNodeDoesNotHideUserStates() {
+        DFA dfa =
+                new DFA.Builder()
+                        .addState("__start0", false)
+                        .addState("__start1", true)
+                        .setInitialState("__start0")
+                        .addTransition("__start0", 'a', "__start1")
+                        .build();
+
+        String dot = GraphvizExporter.toDot(dfa);
+
+        assertTrue(dot.contains("__start2 [shape=none, label=\"\"];"));
+        assertTrue(dot.contains("__start2 -> \"__start0\";"));
+        assertTrue(dot.contains("\"__start0\" -> \"__start1\" [label=\"a\"];"));
+    }
+
+    @Test
     void testExportDFA() {
         DFA dfa =
                 new DFA.Builder()

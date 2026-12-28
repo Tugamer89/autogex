@@ -95,7 +95,9 @@ public class GraphvizExporter extends AbstractExporter {
         String entry = "__start" + index;
         sb.append("  ").append(entry).append(" [shape=none, label=\"\"];\n");
         if (initialState != null) {
-            sb.append("  ").append(entry).append(" -> \"")
+            sb.append("  ")
+                    .append(entry)
+                    .append(" -> \"")
                     .append(escapeDotString(initialState.getName()))
                     .append("\";\n");
         }

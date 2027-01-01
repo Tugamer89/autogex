@@ -57,7 +57,7 @@ stateDiagram-v2
 - **Set Operations (`AutomataOperations`):** Exact closure operations on DFAs via Cartesian product construction: complement (`L̄`), intersection (`L₁ ∩ L₂`), union (`L₁ ∪ L₂`), and difference (`L₁ \ L₂`).
 - **Language Generation (`LanguageGenerator`):** Random accepted string sampling for property/fuzz testing and canonical lexicographical enumeration up to length `N`.
 - **Execution Tracing (`ExecutionTrace`):** Step-by-step inspection and formatted visual debugging of input runs via `automaton.execute(input).getFormattedTrace()`.
-- **Diagram Exporters:** Native export to **Mermaid.js** (`MermaidExporter`) and **Graphviz DOT** (`GraphvizExporter`).
+- **Diagram Exporters:** Native export to **Mermaid.js** (`MermaidExporter`), **Graphviz DOT** (`GraphvizExporter`), and **LaTeX/TikZ** (`TikzExporter`).
 - **JSON Serialization (`AutomatonSerializer`):** Deterministic, zero-dependency RFC 8259 JSON export (`toJson`) and validated reconstruction (`fromJson`) for `DFA`, `NFA`, and `ENFA`.
 
 ## Installation
@@ -151,6 +151,30 @@ Automaton restored = AutomatonSerializer.fromJson(json);
 System.out.println(restored.accepts("aabb")); // true
 ```
 
+### 4. LaTeX Diagrams with TikZ
+
+`TikzExporter.toTikz` accepts a `DFA`, `NFA`, or `ENFA`. For example, print a diagram with two input symbols on the same edge.
+
+```java
+import org.eu.autogex.export.TikzExporter;
+import org.eu.autogex.models.DFA;
+import org.eu.autogex.regex.Regex;
+
+DFA dfa = new Regex("a|b").getAutomaton();
+System.out.println(TikzExporter.toTikz(dfa));
+```
+
+Paste the printed `tikzpicture` into the document body. The exporter groups parallel transitions and escapes LaTeX characters in both state names and edge labels.
+
+```latex
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning}
+\begin{document}
+% Paste the printed picture here.
+\end{document}
+```
+
 ## Module & Package Overview
 
 | Package | Responsibility |
@@ -161,7 +185,7 @@ System.out.println(restored.accepts("aabb")); // true
 | `org.eu.autogex.algorithms` | Conversion, minimization, Thompson construction, set operations, and language generation. |
 | `org.eu.autogex.regex` | High-level `Regex` facade for parsing, compiling, and matching regular expressions. |
 | `org.eu.autogex.regex.ast` | Immutable Abstract Syntax Tree (`RegexNode`) representations for regular expressions. |
-| `org.eu.autogex.export` | Exporters for Graphviz DOT (`GraphvizExporter`), Mermaid.js (`MermaidExporter`), and Markdown tables (`MarkdownTableExporter`). |
+| `org.eu.autogex.export` | Exporters for Graphviz DOT (`GraphvizExporter`), Mermaid.js (`MermaidExporter`), LaTeX/TikZ (`TikzExporter`), and Markdown tables (`MarkdownTableExporter`). |
 | `org.eu.autogex.io` | Canonical JSON serialization and deserialization utilities (`AutomatonSerializer`). |
 | `org.eu.autogex.trace` | Step-by-step simulation records (`ExecutionTrace` and `ExecutionStep`). |
 
